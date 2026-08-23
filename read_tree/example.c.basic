@@ -1,0 +1,99 @@
+#include <stdio.h>
+#include <inttypes.h>
+#include "read_tree.h"
+
+#include <stdio.h>
+#include <inttypes.h>
+#include "read_tree.h"
+
+void print_tree(struct halo *h, int depth)
+{
+    struct halo *p;
+
+    if (!h)
+        return;
+
+    printf("%*sID=%" PRId64
+           " scale=%.5f"
+           " z=%.4f"
+           " Mvir=%.6e"
+           " mmp=%" PRId64
+           " num_prog=%" PRId64
+           "\n",
+           depth * 2, "",
+           h->id,
+           h->scale,
+           1.0 / h->scale - 1.0,
+           h->mvir,
+           h->mmp,
+           h->num_prog);
+
+    /*
+     * Walk all progenitors of this halo.
+     */
+    p = h->prog;
+
+    while (p) {
+        print_tree(p, depth + 1);
+        p = p->next_coprog;
+    }
+}
+
+#include <inttypes.h>
+
+#include <stdio.h>
+#include <stdint.h>
+#include <inttypes.h>
+#include "read_tree.h"
+
+int main(void)
+{
+    read_tree("/pscratch/sd/n/nataraj2/Nyx/cosmo-suite/Nyx-Workflows/Rockstar_MPI/rockstar_examples/Parallel/NyxTesting/halos/trees/tree_0_0_0.dat");
+
+    struct halo *h = NULL;
+
+    for (int64_t i = 0; i < all_halos.num_halos; i++) {
+        if (all_halos.halos[i].id == 838405) {
+            h = &all_halos.halos[i];
+            break;
+        }
+    }
+
+    if (!h) {
+        printf("Halo 838405 not found!\n");
+        return 1;
+    }
+
+    printf("Halo %" PRId64 "\n", h->id);
+    printf("scale    = %f\n", h->scale);
+    printf("z        = %f\n", 1.0 / h->scale - 1.0);
+    printf("Mvir     = %e Msun/h\n", h->mvir);
+    printf("num_prog = %" PRId64 "\n\n", h->num_prog);
+
+    printf("PROGENITORS:\n");
+
+    struct halo *p = h->prog;
+
+    while (p) {
+        printf("ID=%" PRId64
+               "  scale=%f"
+               "  z=%f"
+               "  Mvir=%e"
+               "  mmp=%" PRId64
+               "  phantom=%" PRId64
+               "\n",
+               p->id,
+               p->scale,
+               1.0 / p->scale - 1.0,
+               p->mvir,
+               p->mmp,
+               p->phantom);
+
+        p = p->next_coprog;
+    }
+
+    delete_tree();
+
+    return 0;
+}
+
